@@ -58,7 +58,7 @@ export default function Command() {
       return;
     }
 
-    const isSingleToken: boolean = !/[\s,;\n]/.test(input.trim());
+    const isSingleToken: boolean = !/[,;\n]/.test(input.trim());
     setIsLoading(true);
 
     const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
@@ -98,8 +98,8 @@ export default function Command() {
   const modeLabel: string = isLoading
     ? "Checking online…"
     : source === "online"
-      ? "Online (Google)"
-      : "Offline (deterministic)";
+      ? "Highly accurate"
+      : "Less accurate";
 
   return (
     <Form
