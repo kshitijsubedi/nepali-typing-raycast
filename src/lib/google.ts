@@ -27,3 +27,24 @@ export const fetchCandidates = async (text: string): Promise<string[]> => {
   const data: unknown = await res.json();
   return parseInputToolsResponse(data);
 };
+
+const SEGMENT_SPLIT: RegExp = /([,;\n]+)/;
+
+export const segmentInput = (text: string): string[] => text.split(SEGMENT_SPLIT).filter((part: string) => part.length > 0);
+
+export const isTransliterableSegment = (segment: string): boolean =>
+  segment.trim().length > 0 && !SEGMENT_SPLIT.test(segment);
+
+export const fetchTransliteration = async (text: string): Promise<string> => {
+  const segments: string[] = segmentInput(text);
+  const parts: string[] = await Promise.all(
+    segments.map(async (segment: string): Promise<string> => {
+      if (!isTransliterableSegment(segment)) {
+        return segment;
+      }
+      const candidates: string[] = await fetchCandidates(segment);
+      return candidates[0];
+    }),
+  );
+  return parts.join("");
+};
