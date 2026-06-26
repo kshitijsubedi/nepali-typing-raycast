@@ -1,7 +1,7 @@
 import { Form, ActionPanel, Action, Detail, getPreferenceValues, showToast, Toast } from "@raycast/api";
 import { useEffect, useRef, useState } from "react";
 import { transliterate } from "./lib/transliterate";
-import { fetchCandidates } from "./lib/google";
+import { fetchCandidates, fetchTransliteration } from "./lib/google";
 
 interface Preferences {
   useOnline: boolean;
@@ -41,6 +41,7 @@ export default function Command() {
   const [candidates, setCandidates] = useState<string[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [source, setSource] = useState<"online" | "offline">("offline");
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const requestId = useRef<number>(0);
 
   useEffect(() => {
@@ -53,11 +54,19 @@ export default function Command() {
     requestId.current = id;
 
     if (!useOnline || input.trim().length === 0) {
+      setIsLoading(false);
       return;
     }
 
+    const isSingleToken: boolean = !/[,;\n]/.test(input.trim());
+    setIsLoading(true);
+
     const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
-      fetchCandidates(input)
+      const request: Promise<string[]> = isSingleToken
+        ? fetchCandidates(input)
+        : fetchTransliteration(input).then((combined: string): string[] => [combined]);
+
+      request
         .then((online: string[]) => {
           if (requestId.current !== id) {
             return;
@@ -74,16 +83,27 @@ export default function Command() {
             return;
           }
           showToast({ style: Toast.Style.Failure, title: "Offline — using deterministic", message: error.message });
+        })
+        .finally(() => {
+          if (requestId.current !== id) {
+            return;
+          }
+          setIsLoading(false);
         });
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
   }, [input, useOnline]);
 
-  const sourceLabel: string = source === "online" ? "Devanagari (online)" : "Devanagari (offline — deterministic)";
+  const modeLabel: string = isLoading
+    ? "Checking online…"
+    : source === "online"
+      ? "Highly accurate"
+      : "Less accurate";
 
   return (
     <Form
+      isLoading={isLoading}
       actions={
         <ActionPanel>
           {selected.length > 0 ? (
@@ -115,7 +135,9 @@ export default function Command() {
           ))}
         </Form.Dropdown>
       ) : null}
-      <Form.Description title={sourceLabel} text={selected.length > 0 ? selected : "…"} />
+      <Form.Description title="Devanagari" text={selected.length > 0 ? selected : "…"} />
+      <Form.Separator />
+      <Form.Description title="Mode" text={modeLabel} />
     </Form>
   );
 }
