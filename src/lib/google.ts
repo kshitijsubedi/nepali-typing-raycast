@@ -16,3 +16,17 @@ export const parseInputToolsResponse = (raw: unknown): string[] => {
   }
   return candidates as string[];
 };
+
+const ENDPOINT: string = "https://inputtools.google.com/request";
+
+export const fetchCandidates = async (text: string): Promise<string[]> => {
+  const url: string =
+    `${ENDPOINT}?text=${encodeURIComponent(text)}` +
+    `&itc=ne-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8`;
+  const res: Response = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`inputtools: HTTP ${res.status} for "${text}"`);
+  }
+  const data: unknown = await res.json();
+  return parseInputToolsResponse(data);
+};
