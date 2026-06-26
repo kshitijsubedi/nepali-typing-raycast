@@ -21,6 +21,11 @@
     "lint": "ray lint",
     "test": "bun test"
   },
+  "dependencies": {
+    "@raycast/api": "^1.104.20",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
   "devDependencies": {
     "@types/node": "^26.0.1",
     "@types/react": "^19.2.17",
