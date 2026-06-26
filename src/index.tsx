@@ -62,6 +62,9 @@ export default function Command() {
           if (requestId.current !== id) {
             return;
           }
+          if (online.length === 0) {
+            return;
+          }
           setCandidates(online);
           setSelected(online[0]);
           setSource("online");
