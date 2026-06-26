@@ -3,9 +3,9 @@ import { transliterate } from "./transliterate";
 
 const cases: [string, string][] = [
   ["namaste", "नमस्ते"],
-  ["nepal", "नेपाल"],
+  ["nepaal", "नेपाल"],
   ["ma ghar jaanchhu", "म घर जान्छु"],
-  ["kitab", "किताब"],
+  ["kitaab", "किताब"],
   ["ghar", "घर"],
   ["kt", "क्त"],
   ["ksha", "क्ष"],

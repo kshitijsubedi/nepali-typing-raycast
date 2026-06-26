@@ -17,7 +17,6 @@ export const transliterate = (input: string): string => {
   let out: string = "";
   let i: number = 0;
   let prevConsonant: boolean = false;
-  let anyVowelMatra: boolean = false;
 
   while (i < input.length) {
     const special: string | null = matchAt(input, i, SPECIAL_KEYS);
@@ -39,19 +38,7 @@ export const transliterate = (input: string): string => {
 
     const vowel: string | null = matchAt(input, i, VOWEL_KEYS);
     if (vowel !== null) {
-      if (prevConsonant) {
-        const matra: string = VOWELS_MATRA[vowel];
-        if (vowel === "a" && anyVowelMatra) {
-          out += "ा";
-        } else {
-          out += matra;
-          if (matra !== "") {
-            anyVowelMatra = true;
-          }
-        }
-      } else {
-        out += VOWELS_INDEP[vowel];
-      }
+      out += prevConsonant ? VOWELS_MATRA[vowel] : VOWELS_INDEP[vowel];
       i += vowel.length;
       prevConsonant = false;
       continue;
