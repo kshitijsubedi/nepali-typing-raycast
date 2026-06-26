@@ -19,6 +19,7 @@ Type Nepali by sound. The \`a\` after a consonant is automatic.
 - \`**\` → ँ (chandrabindu)
 - \`\\\\\` → ् (halanta / force conjunct)
 - \`.\` → ।
+- \`/\` → separator (breaks a conjunct, then disappears)
 
 ## Examples
 - \`namaste\` → नमस्ते
