@@ -7,7 +7,7 @@ interface Preferences {
   useOnline: boolean;
 }
 
-const CHEATSHEET: string = `# Nepali Type — Cheatsheet
+const CHEATSHEET: string = `# Nepali Typing — Cheatsheet
 
 Type Nepali by sound. The \`a\` after a consonant is automatic.
 
