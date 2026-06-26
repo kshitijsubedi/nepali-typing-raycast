@@ -12,7 +12,18 @@
       "name": "index",
       "title": "Type in Nepali",
       "description": "Convert romanized Nepali to Devanagari.",
-      "mode": "view"
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "useOnline",
+          "title": "Online Suggestions",
+          "label": "Use Google suggestions when online",
+          "description": "When on, fetch ranked Devanagari candidates from Google Input Tools. When off, use the offline deterministic engine only.",
+          "type": "checkbox",
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ],
   "scripts": {
