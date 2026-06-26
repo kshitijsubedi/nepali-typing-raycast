@@ -40,7 +40,7 @@ export default function Command() {
               <Action.CopyToClipboard
                 content={output}
                 title="Copy Devanagari"
-                shortcut={{ modifiers: ["cmd"], key: "enter" }}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
               />
             </>
           ) : null}
