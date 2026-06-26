@@ -1,6 +1,11 @@
-import { Form, ActionPanel, Action, Detail } from "@raycast/api";
-import { useState } from "react";
+import { Form, ActionPanel, Action, Detail, getPreferenceValues, showToast, Toast } from "@raycast/api";
+import { useEffect, useRef, useState } from "react";
 import { transliterate } from "./lib/transliterate";
+import { fetchCandidates } from "./lib/google";
+
+interface Preferences {
+  useOnline: boolean;
+}
 
 const CHEATSHEET: string = `# Nepali Type — Cheatsheet
 
@@ -8,6 +13,8 @@ Type Nepali by sound. The \`a\` after a consonant is automatic.
 
 ## Vowels
 \`a aa i ee u oo e ai o au\` → अ आ इ ई उ ऊ ए ऐ ओ औ
+Long vowels need the double form: \`nepaal\` → नेपाल, \`kitaab\` → किताब.
+With online suggestions on, common words like \`nepal\` resolve automatically.
 
 ## Consonants
 - Aspirated add \`h\`: \`kha gha chha jha tha dha pha bha\`
@@ -26,19 +33,64 @@ Type Nepali by sound. The \`a\` after a consonant is automatic.
 - \`ma ghar jaanchhu\` → म घर जान्छु
 `;
 
+const DEBOUNCE_MS: number = 350;
+
 export default function Command() {
+  const { useOnline } = getPreferenceValues<Preferences>();
   const [input, setInput] = useState<string>("");
-  const output: string = transliterate(input);
+  const [candidates, setCandidates] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string>("");
+  const [source, setSource] = useState<"online" | "offline">("offline");
+  const requestId = useRef<number>(0);
+
+  useEffect(() => {
+    const deterministic: string = transliterate(input);
+    setCandidates(deterministic.length > 0 ? [deterministic] : []);
+    setSelected(deterministic);
+    setSource("offline");
+
+    const id: number = requestId.current + 1;
+    requestId.current = id;
+
+    if (!useOnline || input.trim().length === 0) {
+      return;
+    }
+
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
+      fetchCandidates(input)
+        .then((online: string[]) => {
+          if (requestId.current !== id) {
+            return;
+          }
+          if (online.length === 0) {
+            return;
+          }
+          setCandidates(online);
+          setSelected(online[0]);
+          setSource("online");
+        })
+        .catch((error: Error) => {
+          if (requestId.current !== id) {
+            return;
+          }
+          showToast({ style: Toast.Style.Failure, title: "Offline — using deterministic", message: error.message });
+        });
+    }, DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [input, useOnline]);
+
+  const sourceLabel: string = source === "online" ? "Devanagari (online)" : "Devanagari (offline — deterministic)";
 
   return (
     <Form
       actions={
         <ActionPanel>
-          {output.length > 0 ? (
+          {selected.length > 0 ? (
             <>
-              <Action.Paste content={output} title="Paste Devanagari" />
+              <Action.Paste content={selected} title="Paste Devanagari" />
               <Action.CopyToClipboard
-                content={output}
+                content={selected}
                 title="Copy Devanagari"
                 shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
               />
@@ -56,7 +108,14 @@ export default function Command() {
         onChange={setInput}
         autoFocus
       />
-      <Form.Description title="Devanagari" text={output.length > 0 ? output : "…"} />
+      {candidates.length > 1 ? (
+        <Form.Dropdown id="candidate" title="Candidate" value={selected} onChange={setSelected}>
+          {candidates.map((candidate: string, index: number) => (
+            <Form.Dropdown.Item key={`${index}-${candidate}`} value={candidate} title={candidate} />
+          ))}
+        </Form.Dropdown>
+      ) : null}
+      <Form.Description title={sourceLabel} text={selected.length > 0 ? selected : "…"} />
     </Form>
   );
 }
