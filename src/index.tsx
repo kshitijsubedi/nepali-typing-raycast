@@ -98,8 +98,8 @@ export default function Command() {
   const modeLabel: string = isLoading
     ? "Checking online…"
     : source === "online"
-      ? "Highly accurate"
-      : "Less accurate";
+      ? "Online (Highly accurate)"
+      : "Offline (Less accurate)";
 
   return (
     <Form
