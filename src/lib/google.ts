@@ -1,6 +1,3 @@
-export type InputToolsResult = [string, string[], unknown[], { candidate_type: number[] }];
-export type InputToolsResponse = [string, InputToolsResult[]];
-
 export const parseInputToolsResponse = (raw: unknown): string[] => {
   if (!Array.isArray(raw) || raw.length < 2) {
     throw new Error(`inputtools: malformed response: ${JSON.stringify(raw)?.slice(0, 200)}`);

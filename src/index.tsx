@@ -49,12 +49,12 @@ export default function Command() {
     setSelected(deterministic);
     setSource("offline");
 
+    const id: number = requestId.current + 1;
+    requestId.current = id;
+
     if (!useOnline || input.trim().length === 0) {
       return;
     }
-
-    const id: number = requestId.current + 1;
-    requestId.current = id;
 
     const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
       fetchCandidates(input)
