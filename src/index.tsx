@@ -2,6 +2,7 @@ import { Form, ActionPanel, Action, Detail, getPreferenceValues, showToast, Toas
 import { useEffect, useRef, useState } from "react";
 import { transliterate } from "./lib/transliterate";
 import { fetchCandidates, fetchTransliteration } from "./lib/google";
+import { fetchTranslation } from "./lib/translate";
 
 interface Preferences {
   useOnline: boolean;
@@ -9,28 +10,51 @@ interface Preferences {
 
 const CHEATSHEET: string = `# Nepali Typing — Cheatsheet
 
-Type Nepali by sound. The \`a\` after a consonant is automatic.
+Type Nepali by sound. A consonant carries its own \`a\` automatically.
 
 ## Vowels
-\`a aa i ee u oo e ai o au\` → अ आ इ ई उ ऊ ए ऐ ओ औ
-Long vowels need the double form: \`nepaal\` → नेपाल, \`kitaab\` → किताब.
-With online suggestions on, common words like \`nepal\` resolve automatically.
+
+| Type | Get | | Type | Get |
+|---|---|---|---|---|
+| \`a\` | अ | | \`e\` | ए |
+| \`aa\` | आ | | \`ai\` | ऐ |
+| \`i\` | इ | | \`o\` | ओ |
+| \`ee\` | ई | | \`au\` | औ |
+| \`u\` | उ | | | |
+| \`oo\` | ऊ | | | |
+
+Long vowels use the double form: \`nepaal\` → नेपाल, \`kitaab\` → किताब.
 
 ## Consonants
-- Aspirated add \`h\`: \`kha gha chha jha tha dha pha bha\`
-- Retroflex use CAPITALS: \`Ta Tha Da Dha Na\` → ट ठ ड ढ ण
-- Dental are lowercase: \`ta tha da dha na\` → त थ द ध न
 
-## Special keys
-- \`*\` → ं (anusvara)
-- \`**\` → ँ (chandrabindu)
-- \`\\\\\` → ् (halanta / force conjunct)
-- \`.\` → ।
-- \`/\` → separator (breaks a conjunct, then disappears)
+| Plain | | + h (breathy) | | CAPS (hard) |
+|---|---|---|---|---|
+| \`ka\` क | | \`kha\` ख | | \`Ta\` ट |
+| \`ga\` ग | | \`gha\` घ | | \`Tha\` ठ |
+| \`cha\` च | | \`chha\` छ | | \`Da\` ड |
+| \`ja\` ज | | \`jha\` झ | | \`Dha\` ढ |
+| \`pa\` प | | \`pha\` फ | | \`Na\` ण |
+| \`ta\` त | | \`tha\` थ | | |
+
+Lowercase \`ta tha da dha na\` = dental (soft). CAPS = retroflex (hard).
+
+## Symbols
+
+| Type | Get | Example |
+|---|---|---|
+| \`*\` | ं | \`na*\` → नं |
+| \`**\` | ँ | \`na**\` → नँ |
+| \`.\` | । | \`ghar.\` → घर। |
+| \`\\\\\` | ् (join) | force a conjunct |
+| \`/\` | (split) | breaks a conjunct, then vanishes |
 
 ## Examples
-- \`namaste\` → नमस्ते
-- \`ma ghar jaanchhu\` → म घर जान्छु
+
+| Type | Get |
+|---|---|
+| \`namaste\` | नमस्ते |
+| \`ma ghar jaanchhu\` | म घर जान्छु |
+| \`teknoloji\` | टेक्नोलोजी |
 `;
 
 const DEBOUNCE_MS: number = 350;
@@ -40,7 +64,7 @@ export default function Command() {
   const [input, setInput] = useState<string>("");
   const [candidates, setCandidates] = useState<string[]>([]);
   const [selected, setSelected] = useState<string>("");
-  const [source, setSource] = useState<"online" | "offline">("offline");
+  const [source, setSource] = useState<"online" | "offline" | "translated">("offline");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const requestId = useRef<number>(0);
 
@@ -95,11 +119,30 @@ export default function Command() {
     return () => clearTimeout(timer);
   }, [input, useOnline]);
 
+  const handleTranslate = async (): Promise<void> => {
+    if (input.trim().length === 0) {
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const translated: string = await fetchTranslation(input);
+      setCandidates((prev: string[]): string[] => (prev.includes(translated) ? prev : [translated, ...prev]));
+      setSelected(translated);
+      setSource("translated");
+    } catch (error) {
+      showToast({ style: Toast.Style.Failure, title: "Translation failed", message: (error as Error).message });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const modeLabel: string = isLoading
     ? "Checking online…"
-    : source === "online"
-      ? "Online (Highly accurate)"
-      : "Offline (Less accurate)";
+    : source === "translated"
+      ? "Translated (meaning)"
+      : source === "online"
+        ? "Online (More accurate)"
+        : "Offline (Less accurate)";
 
   return (
     <Form
@@ -116,7 +159,21 @@ export default function Command() {
               />
             </>
           ) : null}
-          <Action.Push title="Show Cheatsheet" target={<Detail markdown={CHEATSHEET} />} />
+          <Action
+            title="Translate Word (Meaning)"
+            onAction={handleTranslate}
+            shortcut={{ modifiers: ["cmd"], key: "t" }}
+          />
+          <Action.Push
+            title="Show Cheatsheet"
+            target={<Detail markdown={CHEATSHEET} />}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "k" }}
+          />
+          <Action.OpenInBrowser
+            title="Send Feedback"
+            url="mailto:jinbe@duck.com?subject=Nepali%20Typing%20Feedback"
+            shortcut={{ modifiers: ["cmd"], key: "f" }}
+          />
         </ActionPanel>
       }
     >
@@ -138,6 +195,12 @@ export default function Command() {
       <Form.Description title="Devanagari" text={selected.length > 0 ? selected : "…"} />
       <Form.Separator />
       <Form.Description title="Mode" text={modeLabel} />
+      <Form.Description title="Tip" text="⌘T translates an English word by meaning (technology → प्रविधि)   ·   ⌘K opens the full cheatsheet" />
+      <Form.Separator />
+      <Form.Description title="Vowels" text="a aa i ee u oo e ai o au → अ आ इ ई उ ऊ ए ऐ ओ औ" />
+      <Form.Description title="Retroflex" text="CAPS: Ta Tha Da Dha Na → ट ठ ड ढ ण" />
+      <Form.Description title="Add h" text="ka क → kha ख   ·   pa प → pha फ   ·   ja ज → jha झ" />
+      <Form.Description title="Symbols" text="na* → नं   ·   na** → नँ   ·   ghar. → घर।" />
     </Form>
   );
 }

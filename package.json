@@ -4,8 +4,9 @@
   "title": "Nepali Typing",
   "description": "Convert romanized Nepali to Devanagari and paste it anywhere.",
   "icon": "command-icon.png",
-  "author": "kshitij",
+  "author": "viper_x",
   "categories": ["Productivity"],
+  "platforms": ["macOS"],
   "license": "MIT",
   "commands": [
     {
