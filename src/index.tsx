@@ -4,10 +4,6 @@ import { transliterate } from "./lib/transliterate";
 import { fetchCandidates, fetchTransliteration } from "./lib/google";
 import { fetchTranslation } from "./lib/translate";
 
-interface Preferences {
-  useOnline: boolean;
-}
-
 const CHEATSHEET: string = `# Nepali Typing — Cheatsheet
 
 Type Nepali by sound. A consonant carries its own \`a\` automatically.
@@ -60,7 +56,7 @@ Lowercase \`ta tha da dha na\` = dental (soft). CAPS = retroflex (hard).
 const DEBOUNCE_MS: number = 350;
 
 export default function Command() {
-  const { useOnline } = getPreferenceValues<Preferences>();
+  const { useOnline } = getPreferenceValues<Preferences.Index>();
   const [input, setInput] = useState<string>("");
   const [candidates, setCandidates] = useState<string[]>([]);
   const [selected, setSelected] = useState<string>("");
@@ -123,16 +119,26 @@ export default function Command() {
     if (input.trim().length === 0) {
       return;
     }
+    const id: number = requestId.current + 1;
+    requestId.current = id;
     setIsLoading(true);
     try {
       const translated: string = await fetchTranslation(input);
+      if (requestId.current !== id) {
+        return;
+      }
       setCandidates((prev: string[]): string[] => (prev.includes(translated) ? prev : [translated, ...prev]));
       setSelected(translated);
       setSource("translated");
     } catch (error) {
+      if (requestId.current !== id) {
+        return;
+      }
       showToast({ style: Toast.Style.Failure, title: "Translation failed", message: (error as Error).message });
     } finally {
-      setIsLoading(false);
+      if (requestId.current === id) {
+        setIsLoading(false);
+      }
     }
   };
 
